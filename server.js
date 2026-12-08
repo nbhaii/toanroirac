@@ -9,6 +9,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY,name TEXT NOT 
 CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,detail TEXT,created_at TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);`);
 app.use(express.json({limit:"1mb"}));
+app.use((req,res,next)=>{if(process.env.NODE_ENV==="production"){const pass=process.env.APP_PASSWORD;if(!pass)return res.status(503).send("APP_PASSWORD chưa được cấu hình.");const h=req.headers.authorization||"";const supplied=h.startsWith("Basic ")?Buffer.from(h.slice(6),"base64").toString().split(":").slice(1).join(":"):"";if(supplied!==pass){res.set("WWW-Authenticate","Basic realm=MY_AI_TUTOR");return res.sendStatus(401)}}next()});
 app.use((req,res,next)=>{const p=req.path;if(p.startsWith("/data/")||["/server.js","/package.json","/README.md","/render.yaml","/.env"].includes(p))return res.sendStatus(404);next()});
 app.use(express.static(root,{index:"index.html",dotfiles:"deny"}));
 const storage=multer.diskStorage({destination:uploadDir,filename:(req,file,cb)=>cb(null,crypto.randomUUID()+path.extname(file.originalname).toLowerCase())});
