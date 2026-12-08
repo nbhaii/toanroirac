@@ -2,13 +2,15 @@ require("dotenv").config();
 const express=require("express"), path=require("path"), fs=require("fs"), crypto=require("crypto");
 const multer=require("multer"), Database=require("better-sqlite3"), pdfParse=require("pdf-parse"), mammoth=require("mammoth"), AdmZip=require("adm-zip");
 const app=express(),PORT=process.env.PORT||3000,MAX=(Number(process.env.MAX_UPLOAD_MB)||25)*1024*1024;
-const root=__dirname,uploadDir=path.join(root,"uploads"),dataDir=path.join(root,"data");
+const root=__dirname,dataDir=path.join(root,"data"),uploadDir=path.join(dataDir,"uploads");
 fs.mkdirSync(uploadDir,{recursive:true});fs.mkdirSync(dataDir,{recursive:true});
 const db=new Database(path.join(dataDir,"tutor.sqlite"));db.pragma("journal_mode = WAL");
 db.exec(`CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY,name TEXT NOT NULL,mime TEXT,size INTEGER,subject TEXT,extracted_text TEXT,status TEXT,created_at TEXT);
 CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,detail TEXT,created_at TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);`);
-app.use(express.json({limit:"1mb"}));app.use(express.static(root,{index:"index.html",dotfiles:"deny"}));
+app.use(express.json({limit:"1mb"}));
+app.use((req,res,next)=>{if(/^\\/(data|server\\.js|package\\.json|README\\.md|render\\.yaml|\\.env)/i.test(req.path))return res.sendStatus(404);next()});
+app.use(express.static(root,{index:"index.html",dotfiles:"deny"}));
 const storage=multer.diskStorage({destination:uploadDir,filename:(req,file,cb)=>cb(null,crypto.randomUUID()+path.extname(file.originalname).toLowerCase())});
 const upload=multer({storage,limits:{fileSize:MAX,files:12},fileFilter:(req,file,cb)=>{const ext=path.extname(file.originalname).toLowerCase();cb(null,[".pdf",".docx",".pptx",".txt",".png",".jpg",".jpeg",".webp"].includes(ext))}});
 function log(kind,detail){db.prepare("INSERT INTO activities(kind,detail,created_at) VALUES(?,?,?)").run(kind,detail,new Date().toISOString())}
