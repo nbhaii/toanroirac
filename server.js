@@ -25,11 +25,22 @@ async function extract(file,ext){
  return "";
 }
 app.get("/api/health",(req,res)=>res.json({ok:true,aiReady:!!process.env.OPENAI_API_KEY,model:process.env.OPENAI_MODEL||"gpt-4.1-mini"}));
-app.get("/api/documents",(req,res)=>{const rows=db.prepare("SELECT id,name,mime,size,subject,status,created_at FROM documents ORDER BY created_at DESC").all();res.json({documents:rows})});
+app.get("/api/documents",(req,res)=>{const rows=db.prepare("SELECT id,name,mime,size,subject,status,created_at,LENGTH(extracted_text) AS characters FROM documents ORDER BY created_at DESC").all();res.json({documents:rows})});
 app.post("/api/documents",upload.array("files",12),async(req,res)=>{
  const files=req.files||[];if(!files.length)return res.status(400).json({error:"Không nhận được file hợp lệ."});
  const subject=String(req.body.subject||"Toán rời rạc").slice(0,100),out=[];
  try{for(const f of files){const ext=path.extname(f.originalname).toLowerCase();let text="",status="Đã xử lý";try{text=await extract(f.path,ext);if([".png",".jpg",".jpeg",".webp"].includes(ext))status="Đã lưu · OCR chưa cấu hình";else if(!text.trim())status="Đã lưu · Chưa trích xuất được văn bản"}catch(e){status="Đã lưu · Lỗi trích xuất"}const id=crypto.randomUUID();db.prepare("INSERT INTO documents(id,name,mime,size,subject,extracted_text,status,created_at) VALUES(?,?,?,?,?,?,?,?)").run(id,cleanName(f.originalname),f.mimetype,f.size,subject,text,status,new Date().toISOString());out.push({id,name:cleanName(f.originalname),size:f.size,subject,status,characters:text.length})}log("upload","Tải lên "+files.length+" tài liệu cho "+subject);res.json({documents:out})}catch(e){res.status(500).json({error:"Không thể lưu tài liệu."})}
+});
+
+app.get("/api/documents/:id/content",(req,res)=>{
+ const d=db.prepare("SELECT id,name,mime,size,subject,status,extracted_text,created_at FROM documents WHERE id=?").get(req.params.id);
+ if(!d)return res.status(404).json({error:"Không tìm thấy tài liệu."});
+ const content=d.extracted_text||"";
+ const lines=content.split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean);
+ const headings=lines.filter(x=>x.startsWith("CHƯƠNG")||x.startsWith("Chương")||x.startsWith("PHẦN")||x.startsWith("Phần")||x.startsWith("Bài")||x.startsWith("Câu")).slice(0,100);
+ const formulas=lines.filter(x=>(x.includes("=")||x.includes("→")||x.includes("↔")||x.includes("∑"))&&x.length<220).slice(0,80);
+ const questions=lines.filter(x=>x.startsWith("Câu ")||x.startsWith("Bài ")).slice(0,120);
+ res.json({id:d.id,name:d.name,mime:d.mime,size:d.size,subject:d.subject,status:d.status,created_at:d.created_at,characters:content.length,headings,formulas,questions,text:content});
 });
 app.delete("/api/documents/:id",(req,res)=>{const row=db.prepare("SELECT id FROM documents WHERE id=?").get(req.params.id);if(!row)return res.status(404).json({error:"Không tìm thấy tài liệu"});db.prepare("DELETE FROM documents WHERE id=?").run(req.params.id);res.json({ok:true})});
 app.post("/api/chat",async(req,res)=>{
