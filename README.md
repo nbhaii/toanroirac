@@ -27,4 +27,4 @@ Bộ môn Toán rời rạc (IT1.105.3), 4 mảng ôn thi: Logic; Phương pháp
 ## Bảo mật
 - Không đưa API key vào frontend hoặc commit lên Git.
 - Upload giới hạn dung lượng và loại file.
-- Tài liệu và lịch sử lưu trong SQLite cục bộ của máy chủ.
+- Khi chạy production, bắt buộc đặt `APP_PASSWORD`; máy chủ dùng HTTP Basic Authentication.\n- Tài liệu và lịch sử lưu trong SQLite và `data/uploads/`; cần persistent disk để không mất dữ liệu khi deploy lại.
