@@ -1,31 +1,38 @@
 # MY AI TUTOR
 
-Website gia sư AI cá nhân, khởi đầu với bộ ôn thi Toán rời rạc.
+Website gia sư AI cá nhân, khởi đầu với bộ ôn thi Toán rời rạc và có thể chuyển sang các môn học khác.
 
-## Công nghệ
-- Frontend: HTML, CSS, JavaScript thuần (responsive, không cần build).
-- Backend: Node.js + Express.
-- Lưu trữ: SQLite (tài liệu, môn học, lịch sử học và kết quả).
-- Tài liệu: PDF, DOCX, PPTX, TXT (trích xuất văn bản); ảnh được lưu nhưng OCR chưa được cấu hình.
-- AI: OpenAI API qua backend; API key chỉ lưu trong biến môi trường.
+## Chức năng
+- Giao diện tiếng Việt responsive, chế độ sáng/tối.
+- Dashboard, giáo trình, gia sư AI, bài tập, luyện thi, công thức và tiến độ.
+- Upload nhiều file PDF, DOCX, PPTX, TXT và ảnh.
+- Backend Node.js + Express; dữ liệu và văn bản trích xuất lưu trong SQLite.
+- Gia sư AI sử dụng nội dung tài liệu thuộc môn học đang chọn làm ngữ cảnh.
+- Xem nội dung văn bản đã trích xuất; thống kê tiêu đề, câu/bài và các dòng có công thức.
+- Xuất dữ liệu học tập dạng JSON.
 
 ## Chạy local
 1. Cài Node.js 20+.
-2. `npm install`
-3. Sao chép `.env.example` thành `.env`, điền `OPENAI_API_KEY` nếu muốn dùng gia sư AI.
-4. `npm start`
-5. Mở `http://localhost:3000`.
+2. Chạy `npm install`.
+3. Sao chép `.env.example` thành `.env`.
+4. Điền `OPENAI_API_KEY` nếu muốn bật gia sư AI.
+5. Chạy `npm start` và mở `http://localhost:3000`.
 
-Không có API key, website vẫn dùng được các chức năng quản lý học liệu, ghi chú và luyện tập cơ bản; phần trả lời AI sẽ thông báo cần cấu hình khóa.
+## Deploy Render
+Dùng cấu hình `render.yaml`. Thiết lập `OPENAI_API_KEY`, `APP_PASSWORD`, `OPENAI_MODEL`. Giữ Persistent Disk gắn tại `/opt/render/project/src/data` để không mất SQLite và file tải lên khi deploy lại.
 
-## Triển khai
-Deploy backend Node.js lên Render (đã có `render.yaml`) hoặc Railway/Fly.io. Gắn persistent disk cho thư mục `data/`, cấu hình `OPENAI_API_KEY`, `OPENAI_MODEL` và đặt `APP_PASSWORD` mạnh để bảo vệ website. Không dùng GitHub Pages cho bản có backend.
+## Nạp bộ 6 tài liệu Toán rời rạc
+Sau khi website chạy trên Render:
+1. Mở **Tài liệu của tôi**.
+2. Chọn môn **Toán rời rạc** trong Cài đặt.
+3. Tải cùng lúc 6 PDF: hướng dẫn ôn tập, nội dung ôn tập và bốn chương Logic, Phương pháp đếm, Đồ thị, Quan hệ.
+4. Chờ hệ thống xử lý; bấm **Xem nội dung** để kiểm tra văn bản đã trích xuất.
+5. Mở Gia sư AI và hỏi theo chương cần học.
 
-## Bộ học liệu ban đầu
-Bộ môn Toán rời rạc (IT1.105.3), 4 mảng ôn thi: Logic; Phương pháp đếm & truy hồi; Quan hệ; Đồ thị. Đề tham chiếu trong tài liệu: 4 câu tự luận × 2,5 điểm, 75 phút. Nội dung chi tiết được nạp qua chức năng tải tài liệu để bảo đảm bám đúng bản PDF gốc.
+Không đưa PDF cá nhân, tệp dữ liệu SQLite hoặc API key lên repository công khai. File tải lên được lưu trên ổ đĩa của máy chủ, không cần commit lên GitHub.
 
-## Bảo mật
-- Không đưa API key vào frontend hoặc commit lên Git.
-- Upload giới hạn dung lượng và loại file.
-- Khi chạy production, bắt buộc đặt `APP_PASSWORD`; máy chủ dùng HTTP Basic Authentication.
-- Tài liệu và lịch sử lưu trong SQLite và `data/uploads/`; cần persistent disk để không mất dữ liệu khi deploy lại.
+## Giới hạn cần biết
+- OCR cho PDF scan và ảnh chưa được cấu hình. Ảnh hiện được lưu nhưng chưa đọc chữ; PDF chỉ trích xuất tốt nếu có lớp văn bản.
+- Phân tích tiêu đề/câu hỏi/công thức hiện là nhận diện heuristic từ văn bản trích xuất, chưa phải bộ phân tích ngữ nghĩa hoàn chỉnh.
+- Gia sư AI chỉ hoạt động khi đã cấu hình API key hợp lệ trên máy chủ.
+- Website hiện không tự chấm chính xác bài tự luận; phần lưu bài làm ghi nhận tiến độ. Hãy dùng Gia sư AI để nhận nhận xét và đối chiếu với hướng dẫn môn học.
