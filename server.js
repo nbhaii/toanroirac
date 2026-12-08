@@ -9,7 +9,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY,name TEXT NOT 
 CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,detail TEXT,created_at TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT);`);
 app.use(express.json({limit:"1mb"}));
-app.use((req,res,next)=>{if(/^\\/(data|server\\.js|package\\.json|README\\.md|render\\.yaml|\\.env)/i.test(req.path))return res.sendStatus(404);next()});
+app.use((req,res,next)=>{const p=req.path;if(p.startsWith("/data/")||["/server.js","/package.json","/README.md","/render.yaml","/.env"].includes(p))return res.sendStatus(404);next()});
 app.use(express.static(root,{index:"index.html",dotfiles:"deny"}));
 const storage=multer.diskStorage({destination:uploadDir,filename:(req,file,cb)=>cb(null,crypto.randomUUID()+path.extname(file.originalname).toLowerCase())});
 const upload=multer({storage,limits:{fileSize:MAX,files:12},fileFilter:(req,file,cb)=>{const ext=path.extname(file.originalname).toLowerCase();cb(null,[".pdf",".docx",".pptx",".txt",".png",".jpg",".jpeg",".webp"].includes(ext))}});
